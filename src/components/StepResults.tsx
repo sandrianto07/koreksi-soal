@@ -37,6 +37,7 @@ export default function StepResults({
   onResetAll,
 }: StepResultsProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [includeStudentDetails, setIncludeStudentDetails] = useState(true);
   const [includeItemAnalysis, setIncludeItemAnalysis] = useState(true);
 
   const scores = results.map((r) => r.score);
@@ -51,33 +52,48 @@ export default function StepResults({
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
             Hasil Koreksi — {config.subject}
             {config.className ? ` (Kelas ${config.className})` : ""}
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {results.length} lembar siswa telah dikoreksi. Anda dapat mengetik nama siswa atau
-            langsung mengunduh PDF (potongan tulisan nama otomatis disertakan).
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+            {results.length} lembar siswa telah dikoreksi. Ketik nama opsional atau langsung unduh
+            laporan PDF lengkap.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={includeStudentDetails}
+              onChange={(e) => setIncludeStudentDetails(e.target.checked)}
+              className="h-4 w-4 rounded accent-slate-900"
+            />
+            Detail Jawaban Per Siswa
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
             <input
               type="checkbox"
               checked={includeItemAnalysis}
               onChange={(e) => setIncludeItemAnalysis(e.target.checked)}
-              className="h-4 w-4 rounded accent-blue-600"
+              className="h-4 w-4 rounded accent-slate-900"
             />
-            Sertakan Analisis Butir Soal
+            Analisis Butir Soal
           </label>
 
           <button
             type="button"
-            onClick={() => void exportResultsToPdf(config, results, includeItemAnalysis)}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            onClick={() =>
+              void exportResultsToPdf(config, results, {
+                includeStudentDetails,
+                includeItemAnalysis,
+              })
+            }
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 sm:text-sm"
           >
             <Download className="h-4 w-4" />
             Download PDF Hasil
@@ -114,9 +130,9 @@ export default function StepResults({
       </section>
 
       {/* Student Results Table */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left text-sm tabular-nums">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                 <th className="px-4 py-3 text-center w-14">No</th>
@@ -251,14 +267,16 @@ function StatCard({
   bg: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-center gap-3">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${bg}`}>
+        <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${bg}`}>
           {icon}
         </div>
         <div>
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="text-lg font-bold text-slate-900">{value}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            {label}
+          </p>
+          <p className="text-lg font-bold tabular-nums text-slate-900">{value}</p>
         </div>
       </div>
     </div>

@@ -2,9 +2,9 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { ExamConfig, StudentResult } from "@/types/ljk";
 
-export interface RenderedPdfPage {
-  pageIndex: number;
-  canvas: HTMLCanvasElement;
+export interface PdfExportOptions {
+  includeItemAnalysis?: boolean;
+  includeStudentDetails?: boolean;
 }
 
 /**
@@ -29,7 +29,6 @@ export async function renderPdfToCanvases(
     onProgress?.(i, totalPages);
     const page = await pdf.getPage(i);
     const baseViewport = page.getViewport({ scale: 1 });
-    // Target ~1240px width for crisp bubble detection without excessive memory
     const targetWidth = 1240;
     const scale = targetWidth / baseViewport.width;
     const viewport = page.getViewport({ scale });
@@ -70,13 +69,17 @@ async function loadImageAsDataUrl(url: string): Promise<string | null> {
 }
 
 /**
- * Exports all graded student results into a single downloadable PDF report.
+ * Exports all graded student results into a single downloadable PDF report,
+ * including summary table, per-student answer details (highlighting GANDA/KOSONG),
+ * and optional item analysis.
  */
 export async function exportResultsToPdf(
   config: ExamConfig,
   results: StudentResult[],
-  includeItemAnalysis: boolean = true
+  options: PdfExportOptions = {}
 ): Promise<void> {
+  const { includeItemAnalysis = true, includeStudentDetails = true } = options;
+
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -84,6 +87,7 @@ export async function exportResultsToPdf(
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const marginX = 14;
 
   // Load school logo if available
@@ -115,7 +119,6 @@ export async function exportResultsToPdf(
     { align: "center" }
   );
 
-  // Divider line
   doc.setDrawColor(60, 60, 60);
   doc.setLineWidth(0.6);
   doc.line(marginX, 30, pageWidth - marginX, 30);
@@ -130,10 +133,18 @@ export async function exportResultsToPdf(
 
   doc.text(`Mata Pelajaran : ${config.subject || "-"}`, marginX, 36);
   doc.text(`Kelas                 : ${config.className || "-"}`, marginX, 41);
-  doc.text(`Tanggal Ujian     : ${config.examDate || new Date().toISOString().slice(0, 10)}`, marginX, 46);
+  doc.text(
+    `Tanggal Ujian     : ${config.examDate || new Date().toISOString().slice(0, 10)}`,
+    marginX,
+    46
+  );
 
   const rightColX = pageWidth / 2 + 8;
-  doc.text(`Jumlah Soal        : ${config.questionCount} soal (A-${String.fromCharCode(64 + config.optionCount)})`, rightColX, 36);
+  doc.text(
+    `Jumlah Soal        : ${config.questionCount} soal (A-${String.fromCharCode(64 + config.optionCount)})`,
+    rightColX,
+    36
+  );
   doc.text(`KKM / Skala        : ${config.passingGrade} / ${config.maxScore}`, rightColX, 41);
   doc.text(
     `Statistik Kelas    : Rata-rata ${avg.toFixed(1)} | Tertinggi ${maxVal.toFixed(1)} | Terendah ${minVal.toFixed(1)} | Tuntas ${passedCount}/${results.length}`,
@@ -141,7 +152,7 @@ export async function exportResultsToPdf(
     52
   );
 
-  // Student table
+  // 1. Summary Table
   const tableRows = results.map((r, idx) => {
     const hasTypedName = r.studentName.trim().length > 0;
     const statusText = r.score >= config.passingGrade ? "Tuntas" : "Belum";
@@ -186,14 +197,12 @@ export async function exportResultsToPdf(
       7: { halign: "center", cellWidth: 22 },
     },
     didDrawCell: (data) => {
-      // Embed handwritten name crop image if teacher left studentName empty
       if (data.section === "body" && data.column.index === 1) {
         const student = results[data.row.index];
         if (student && !student.studentName.trim() && student.nameCropDataUrl) {
           const pad = 1;
           const maxImgW = data.cell.width - pad * 2;
           const maxImgH = data.cell.height - pad * 2;
-          // Aspect ratio of crop is roughly 3.8 : 1
           const imgW = Math.min(maxImgW, maxImgH * 3.8);
           const imgH = imgW / 3.8;
           const offsetY = data.cell.y + (data.cell.height - imgH) / 2;
@@ -214,7 +223,159 @@ export async function exportResultsToPdf(
     },
   });
 
-  // Optional Item Analysis on next page
+  // 2. Per-Student Answer Details (so teacher can see exact GANDA / KOSONG / SALAH numbers)
+  if (includeStudentDetails && results.length > 0) {
+    doc.addPage();
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text("DETAIL JAWABAN PER SISWA", pageWidth / 2, 15, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(
+      `Kunci Jawaban & Status per Nomor (Hijau = Benar, Merah = Salah, Kuning = GANDA / Cek Manual, Abu = Kosong)`,
+      pageWidth / 2,
+      20.5,
+      { align: "center" }
+    );
+
+    let cursorY = 26;
+
+    for (let idx = 0; idx < results.length; idx++) {
+      const student = results[idx];
+      const colsPerRow = 10;
+      const rowCount = Math.ceil(config.questionCount / colsPerRow);
+      const estimatedBlockH = 18 + rowCount * 7.5 + 10;
+
+      if (cursorY + estimatedBlockH > pageHeight - 14) {
+        doc.addPage();
+        cursorY = 16;
+      }
+
+      // Student header strip
+      doc.setFillColor(241, 245, 249);
+      doc.roundedRect(marginX, cursorY, pageWidth - marginX * 2, 12, 1.5, 1.5, "F");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 23, 42);
+      const label = student.studentName.trim()
+        ? `${idx + 1}. ${student.studentName.trim()}`
+        : `Peserta #${idx + 1}`;
+      doc.text(label, marginX + 3, cursorY + 7.5);
+
+      // Embed cropped name image if name not typed
+      if (!student.studentName.trim() && student.nameCropDataUrl) {
+        try {
+          doc.addImage(student.nameCropDataUrl, "JPEG", marginX + 26, cursorY + 1.2, 36, 9.5);
+        } catch {
+          // Ignore
+        }
+      }
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text(
+        `Benar: ${student.correctCount}  |  Salah: ${student.wrongCount}  |  Kosong: ${student.blankCount}  |  Ganda: ${student.doubleCount}  |  Nilai: ${student.score.toFixed(1)}`,
+        pageWidth - marginX - 3,
+        cursorY + 7.5,
+        { align: "right" }
+      );
+
+      // Build compact 10-column grid of answers
+      const detailBody: string[][] = [];
+      for (let r = 0; r < rowCount; r++) {
+        const rowCells: string[] = [];
+        for (let c = 0; c < colsPerRow; c++) {
+          const qNum = r * colsPerRow + c + 1;
+          if (qNum > config.questionCount) {
+            rowCells.push("");
+            continue;
+          }
+          const q = student.questions[qNum - 1];
+          const ans = q ? (q.manualOverride ?? q.detected) : "KOSONG";
+          const key = config.answerKey[qNum - 1] || "-";
+          if (ans === "GANDA") {
+            rowCells.push(`${qNum}: GANDA\n(K:${key})`);
+          } else if (ans === "KOSONG") {
+            rowCells.push(`${qNum}: -\n(K:${key})`);
+          } else if (q?.status === "correct") {
+            rowCells.push(`${qNum}: ${ans}`);
+          } else {
+            rowCells.push(`${qNum}: ${ans}\n(K:${key})`);
+          }
+        }
+        detailBody.push(rowCells);
+      }
+
+      autoTable(doc, {
+        startY: cursorY + 13.5,
+        margin: { left: marginX, right: marginX },
+        body: detailBody,
+        theme: "grid",
+        styles: {
+          fontSize: 6.8,
+          cellPadding: 1.2,
+          halign: "center",
+          valign: "middle",
+          lineColor: [203, 213, 225],
+          lineWidth: 0.2,
+        },
+        didParseCell: (data) => {
+          if (data.section !== "body") return;
+          const qNum = data.row.index * colsPerRow + data.column.index + 1;
+          if (qNum > config.questionCount) return;
+          const q = student.questions[qNum - 1];
+          if (!q) return;
+
+          if (q.status === "correct") {
+            data.cell.styles.fillColor = [236, 253, 245];
+            data.cell.styles.textColor = [6, 95, 70];
+          } else if (q.status === "double") {
+            data.cell.styles.fillColor = [254, 243, 199];
+            data.cell.styles.textColor = [146, 64, 14];
+            data.cell.styles.fontStyle = "bold";
+          } else if (q.status === "blank") {
+            data.cell.styles.fillColor = [248, 250, 252];
+            data.cell.styles.textColor = [100, 116, 139];
+          } else {
+            data.cell.styles.fillColor = [254, 242, 242];
+            data.cell.styles.textColor = [153, 27, 27];
+          }
+        },
+      });
+
+      const finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable
+        ?.finalY ?? cursorY + 25;
+
+      // Explicit callout of GANDA and KOSONG question numbers
+      const doubleNums = student.questions
+        .filter((q) => q.status === "double")
+        .map((q) => q.questionNumber);
+      const blankNums = student.questions
+        .filter((q) => q.status === "blank")
+        .map((q) => q.questionNumber);
+
+      doc.setFontSize(7.8);
+      if (doubleNums.length > 0 || blankNums.length > 0) {
+        const parts: string[] = [];
+        if (doubleNums.length > 0) {
+          parts.push(`Nomor Ganda (Cek Manual): ${doubleNums.join(", ")}`);
+        }
+        if (blankNums.length > 0) {
+          parts.push(`Nomor Kosong: ${blankNums.join(", ")}`);
+        }
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(doubleNums.length > 0 ? 180 : 100, doubleNums.length > 0 ? 83 : 116, 9);
+        doc.text(parts.join("   |   "), marginX, finalY + 4.2);
+        cursorY = finalY + 9;
+      } else {
+        cursorY = finalY + 6;
+      }
+      doc.setTextColor(0, 0, 0);
+    }
+  }
+
+  // 3. Optional Item Analysis
   if (includeItemAnalysis && results.length > 0) {
     doc.addPage();
     doc.setFont("helvetica", "bold");

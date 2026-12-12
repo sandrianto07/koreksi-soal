@@ -52,6 +52,7 @@ export default function StepScanUpload({
   const [errorMsg, setErrorMsg] = useState("");
   const [autoDetectedNote, setAutoDetectedNote] = useState("");
   const [activeTab, setActiveTab] = useState<"grid" | "name">("grid");
+  const [previewPageIdx, setPreviewPageIdx] = useState(0);
   const [dragState, setDragState] = useState<DragTarget>(null);
   const [cursorStyle, setCursorStyle] = useState<string>("default");
 
@@ -90,6 +91,7 @@ export default function StepScanUpload({
       }
 
       onCanvasesLoaded(rendered, file.name);
+      setPreviewPageIdx(0);
     } catch (err) {
       console.error(err);
       setErrorMsg("Gagal membaca file PDF. Pastikan file tidak terkunci password atau rusak.");
@@ -98,80 +100,84 @@ export default function StepScanUpload({
     }
   };
 
-  // Draw page 1 + interactive boxes & live bubble overlays
+  // Draw selected preview page + interactive boxes & live bubble overlays
   useEffect(() => {
     const preview = previewCanvasRef.current;
     if (!preview || canvases.length === 0) return;
 
-    const src = canvases[0];
-    preview.width = src.width;
-    preview.height = src.height;
-    const ctx = preview.getContext("2d");
-    if (!ctx) return;
+    const safeIdx = Math.min(previewPageIdx, canvases.length - 1);
+    const src = canvases[safeIdx];
+    const sample = evaluateSheet(src, safeIdx, config, calibration);
 
-    ctx.clearRect(0, 0, preview.width, preview.height);
-    ctx.drawImage(src, 0, 0);
+    // Draw the (possibly auto-deskewed) page image when in auto mode
+    const img = new Image();
+    img.onload = () => {
+      preview.width = img.width;
+      preview.height = img.height;
+      const ctx = preview.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, preview.width, preview.height);
+      ctx.drawImage(img, 0, 0);
 
-    const sample = evaluateSheet(src, 0, config, calibration);
+      // 1 & 2. Draw manual drag boxes only when in manual mode
+      if (!calibration.autoAlignPerPage) {
+        const nx = calibration.nameBoxX * preview.width;
+        const ny = calibration.nameBoxY * preview.height;
+        const nw = calibration.nameBoxW * preview.width;
+        const nh = calibration.nameBoxH * preview.height;
 
-    // 1. Draw NAMA PESERTA crop box + resize handle
-    const nx = calibration.nameBoxX * preview.width;
-    const ny = calibration.nameBoxY * preview.height;
-    const nw = calibration.nameBoxW * preview.width;
-    const nh = calibration.nameBoxH * preview.height;
+        ctx.save();
+        ctx.fillStyle = "rgba(245, 158, 11, 0.08)";
+        ctx.fillRect(nx, ny, nw, nh);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 5]);
+        ctx.strokeRect(nx, ny, nw, nh);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#d97706";
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillText("Kotak Nama (geser)", nx + 6, Math.max(18, ny - 6));
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(nx + nw - 14, ny + nh - 14, 14, 14);
+        ctx.restore();
 
-    ctx.save();
-    ctx.fillStyle = "rgba(245, 158, 11, 0.08)";
-    ctx.fillRect(nx, ny, nw, nh);
-    ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([8, 5]);
-    ctx.strokeRect(nx, ny, nw, nh);
-    ctx.setLineDash([]);
-    ctx.fillStyle = "#d97706";
-    ctx.font = "bold 16px sans-serif";
-    ctx.fillText("Kotak Nama (geser)", nx + 6, Math.max(18, ny - 6));
-    // Resize handle bottom-right
-    ctx.fillStyle = "#f59e0b";
-    ctx.fillRect(nx + nw - 14, ny + nh - 14, 14, 14);
-    ctx.restore();
+        const gx = calibration.gridX * preview.width;
+        const gy = calibration.gridY * preview.height;
+        const gw = calibration.gridW * preview.width;
+        const gh = calibration.gridH * preview.height;
 
-    // 2. Draw outer answer grid box + resize handle
-    const gx = calibration.gridX * preview.width;
-    const gy = calibration.gridY * preview.height;
-    const gw = calibration.gridW * preview.width;
-    const gh = calibration.gridH * preview.height;
-
-    ctx.save();
-    ctx.fillStyle = "rgba(37, 99, 235, 0.05)";
-    ctx.fillRect(gx, gy, gw, gh);
-    ctx.strokeStyle = "rgba(37, 99, 235, 0.85)";
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(gx, gy, gw, gh);
-    ctx.fillStyle = "#1d4ed8";
-    ctx.font = "bold 16px sans-serif";
-    ctx.fillText("Grid Jawaban (geser)", gx + 6, Math.max(18, gy - 6));
-    // Resize handle bottom-right
-    ctx.fillStyle = "#2563eb";
-    ctx.fillRect(gx + gw - 14, gy + gh - 14, 14, 14);
-    ctx.restore();
-
-    // 3. Draw each bubble overlay
-    for (const b of sample.bubbles) {
-      ctx.beginPath();
-      ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
-      if (b.isMarked) {
-        ctx.fillStyle = "rgba(16, 185, 129, 0.35)";
-        ctx.strokeStyle = "#059669";
+        ctx.save();
+        ctx.fillStyle = "rgba(37, 99, 235, 0.05)";
+        ctx.fillRect(gx, gy, gw, gh);
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.85)";
         ctx.lineWidth = 2.5;
-        ctx.fill();
-      } else {
-        ctx.strokeStyle = "rgba(59, 130, 246, 0.55)";
-        ctx.lineWidth = 1.4;
+        ctx.strokeRect(gx, gy, gw, gh);
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillText("Grid Jawaban (geser)", gx + 6, Math.max(18, gy - 6));
+        ctx.fillStyle = "#2563eb";
+        ctx.fillRect(gx + gw - 14, gy + gh - 14, 14, 14);
+        ctx.restore();
       }
-      ctx.stroke();
-    }
-  }, [canvases, calibration, config]);
+
+      // 3. Draw each bubble overlay
+      for (const b of sample.bubbles) {
+        ctx.beginPath();
+        ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
+        if (b.isMarked) {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.35)";
+          ctx.strokeStyle = "#059669";
+          ctx.lineWidth = 2.5;
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = "rgba(59, 130, 246, 0.55)";
+          ctx.lineWidth = 1.4;
+        }
+        ctx.stroke();
+      }
+    };
+    img.src = sample.pageImageDataUrl;
+  }, [canvases, previewPageIdx, calibration, config]);
 
   // Convert pointer event to normalized 0..1 coordinates on canvas
   const getNormalizedCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -223,6 +229,7 @@ export default function StepScanUpload({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (calibration.autoAlignPerPage) return;
     const { x, y } = getNormalizedCoords(e);
     const hit = hitTestBox(x, y);
     if (!hit) return;
@@ -239,6 +246,10 @@ export default function StepScanUpload({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (calibration.autoAlignPerPage) {
+      setCursorStyle("default");
+      return;
+    }
     const { x, y } = getNormalizedCoords(e);
 
     if (!dragState) {
@@ -324,13 +335,13 @@ export default function StepScanUpload({
   return (
     <div className="space-y-6">
       {/* Upload Dropzone */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-6 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
               Upload File PDF Lembar Jawaban
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               Pilih 1 file PDF yang berisi seluruh lembar jawaban siswa untuk mapel{" "}
               <strong className="text-slate-800">{config.subject}</strong>
               {config.className ? ` kelas ${config.className}` : ""}.
@@ -340,13 +351,14 @@ export default function StepScanUpload({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              <FileUp className="h-4 w-4" />
+              <FileUp className="h-3.5 w-3.5" />
               Ganti File PDF
             </button>
           )}
         </div>
+        <div className="p-6">
 
         <input
           ref={fileInputRef}
@@ -391,45 +403,71 @@ export default function StepScanUpload({
         )}
 
         {errorMsg && (
-          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
             {errorMsg}
           </div>
         )}
+        </div>
       </section>
 
       {/* Calibration & Preview */}
       {canvases.length > 0 && !isLoadingPdf && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
                 <ScanLine className="h-5 w-5 text-blue-600" />
-                Kalibrasi Area LJK — {fileName} ({canvases.length} lembar)
+                Pratinjau Deteksi LJK — {fileName} ({canvases.length} lembar)
               </h3>
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
                 <Move className="h-3.5 w-3.5 text-blue-600" />
-                {autoDetectedNote ||
-                  "Seret kotak langsung di gambar untuk memindahkan, atau tarik sudut kanan bawah untuk mengubah ukuran (bebas A5 / A4 / Legal / Letter)."}
+                {calibration.autoAlignPerPage
+                  ? "Mode Otomatis Cerdas aktif: posisi baris, bulatan A-B-C-D, dan kemiringan kertas dideteksi otomatis di setiap lembar."
+                  : autoDetectedNote ||
+                    "Mode Manual: seret kotak langsung di gambar atau atur slider di samping."}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handleAutoDetectClick}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                onClick={() =>
+                  onCalibrationChange({
+                    ...calibration,
+                    autoAlignPerPage: !calibration.autoAlignPerPage,
+                  })
+                }
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  calibration.autoAlignPerPage
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
               >
                 <Wand2 className="h-3.5 w-3.5" />
-                Deteksi Otomatis
+                {calibration.autoAlignPerPage
+                  ? "Otomatis Cerdas: AKTIF"
+                  : "Aktifkan Otomatis Cerdas"}
               </button>
-              <button
-                type="button"
-                onClick={() => onCalibrationChange(DEFAULT_CALIBRATION)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset Default
-              </button>
+              {!calibration.autoAlignPerPage && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleAutoDetectClick}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                  >
+                    <Wand2 className="h-3.5 w-3.5" />
+                    Deteksi Sekali
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onCalibrationChange(DEFAULT_CALIBRATION)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reset
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -447,31 +485,90 @@ export default function StepScanUpload({
                   className="h-auto w-full select-none object-contain"
                 />
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-full bg-emerald-500/40 ring-2 ring-emerald-600" />
-                  Terdeteksi Dihitamkan
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-full ring-2 ring-blue-500/70" />
-                  Kosong
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-3 w-4 border-2 border-dashed border-amber-500" />
-                  Kotak Nama Peserta
-                </span>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded-full bg-emerald-500/40 ring-2 ring-emerald-600" />
+                    Terdeteksi Dihitamkan
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded-full ring-2 ring-blue-500/70" />
+                    Kosong
+                  </span>
+                  {!calibration.autoAlignPerPage && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-3 w-4 border-2 border-dashed border-amber-500" />
+                      Kotak Nama Peserta
+                    </span>
+                  )}
+                </div>
+
+                {canvases.length > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={previewPageIdx === 0}
+                      onClick={() => setPreviewPageIdx((p) => Math.max(0, p - 1))}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      &lsaquo; Prev
+                    </button>
+                    <span className="px-2 font-medium text-slate-700">
+                      Halaman {previewPageIdx + 1} / {canvases.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={previewPageIdx >= canvases.length - 1}
+                      onClick={() =>
+                        setPreviewPageIdx((p) => Math.min(canvases.length - 1, p + 1))
+                      }
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      Next &rsaquo;
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Unrestricted Calibration Sliders */}
+            {/* Calibration Panel */}
             <div className="lg:col-span-4 space-y-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
                 <SlidersHorizontal className="h-4 w-4 text-blue-600" />
-                Penyesuaian Bebas
+                {calibration.autoAlignPerPage ? "Deteksi Otomatis Cerdas" : "Penyesuaian Manual"}
               </div>
 
-              {/* Tabs: Grid Jawaban vs Kotak Nama */}
-              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/70 p-1">
+              {calibration.autoAlignPerPage ? (
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs leading-relaxed text-emerald-900">
+                    Sistem otomatis mencari garis tabel LJK, meluruskan kemiringan kertas, dan
+                    mengunci posisi bulatan <strong>A B C D</strong> serta{" "}
+                    <strong>Kotak Nama</strong> di setiap halaman—baik ukuran A5 maupun A4/Legal.
+                  </div>
+
+                  <SliderControl
+                    label="Sensitivitas Hitam (Pensil)"
+                    value={calibration.fillThreshold}
+                    min={0.22}
+                    max={0.6}
+                    step={0.01}
+                    onChange={(v) => onCalibrationChange({ ...calibration, fillThreshold: v })}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onCalibrationChange({ ...calibration, autoAlignPerPage: false })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Beralih ke Mode Geser Manual (Jika Perlu)
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Tabs: Grid Jawaban vs Kotak Nama */}
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/70 p-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab("grid")}
@@ -609,17 +706,19 @@ export default function StepScanUpload({
                   />
                 </div>
               )}
+                </>
+              )}
             </div>
           </div>
         </section>
       )}
 
       {/* Navigation Footer */}
-      <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" />
           Kembali ke Kunci Jawaban
@@ -629,7 +728,7 @@ export default function StepScanUpload({
           type="button"
           disabled={canvases.length === 0 || isLoadingPdf || isGrading}
           onClick={handleGradeAll}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:text-sm"
         >
           {isGrading ? (
             <>

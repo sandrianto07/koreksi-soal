@@ -29,6 +29,8 @@ export interface GridCalibration {
   blockGapRatio: number;
   /** Fill ratio threshold (0..1) to consider a bubble marked */
   fillThreshold: number;
+  /** Automatically detect exact row & bubble positions on each page */
+  autoAlignPerPage: boolean;
   /** Normalized crop box for NAMA PESERTA */
   nameBoxX: number;
   nameBoxY: number;

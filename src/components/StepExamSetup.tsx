@@ -105,13 +105,17 @@ export default function StepExamSetup({ config, onChange, onNext }: StepExamSetu
   return (
     <div className="space-y-6">
       {/* Exam Metadata Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">
-          1. Identitas Ujian &amp; Pengaturan Soal
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Isi mata pelajaran, kelas, jumlah soal, dan rentang pilihan jawaban sesuai LJK.
-        </p>
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-100 bg-slate-50/70 px-6 py-4">
+          <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+            01. Identitas Ujian &amp; Pengaturan Soal
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Isi mata pelajaran, kelas, jumlah soal, dan rentang pilihan jawaban sesuai LJK.
+          </p>
+        </div>
+
+        <div className="p-6">
 
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="sm:col-span-2 lg:col-span-1">
@@ -230,19 +234,20 @@ export default function StepExamSetup({ config, onChange, onNext }: StepExamSetu
             </button>
           ))}
         </div>
+        </div>
       </section>
 
       {/* Answer Key Grid Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-6 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              2. Input Kunci Jawaban
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              02. Input Kunci Jawaban
             </h2>
-            <p className="mt-0.5 text-sm text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               Terisi:{" "}
               <span
-                className={`font-semibold ${
+                className={`font-semibold tabular-nums ${
                   filledKeyCount === config.questionCount ? "text-emerald-600" : "text-amber-600"
                 }`}
               >
@@ -279,7 +284,8 @@ export default function StepExamSetup({ config, onChange, onNext }: StepExamSetu
           </div>
         </div>
 
-        {showPasteBox && (
+        <div className="p-6 pt-0">
+          {showPasteBox && (
           <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/60 p-4">
             <label className="block text-xs font-medium text-blue-900">
               Tempel urutan huruf kunci jawaban (contoh: ABCDABCD... atau 1.A 2.B 3.C)
@@ -353,15 +359,16 @@ export default function StepExamSetup({ config, onChange, onNext }: StepExamSetu
             );
           })}
         </div>
+        </div>
       </section>
 
       {/* Next Button */}
-      <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-center gap-2 text-sm text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
+        <div className="flex items-center gap-2 text-xs text-slate-600 sm:text-sm">
           {canProceed ? (
             <>
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              <span>Kunci jawaban lengkap. Siap upload hasil scan PDF.</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <span>Kunci jawaban lengkap. Siap mengunggah file PDF.</span>
             </>
           ) : (
             <span>
@@ -375,9 +382,9 @@ export default function StepExamSetup({ config, onChange, onNext }: StepExamSetu
           type="button"
           disabled={!canProceed}
           onClick={onNext}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:text-sm"
         >
-          Lanjut Upload Scan PDF
+          Lanjut Upload PDF
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>

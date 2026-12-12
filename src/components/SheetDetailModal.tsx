@@ -25,37 +25,36 @@ export default function SheetDetailModal({
   const options = OPTIONS_ALL.slice(0, config.optionCount);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 sm:p-4">
+      <div className="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <div className="flex items-center gap-4">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Detail Lembar Siswa — Halaman {student.pageIndex + 1}
-                {student.studentName ? ` (${student.studentName})` : ""}
-              </h3>
-              <p className="text-xs text-slate-500">
-                Benar: <strong className="text-emerald-600">{student.correctCount}</strong> | Salah:{" "}
-                <strong className="text-rose-600">{student.wrongCount}</strong> | Kosong:{" "}
-                <strong>{student.blankCount}</strong> | Ganda:{" "}
-                <strong className="text-amber-600">{student.doubleCount}</strong> | Nilai:{" "}
-                <strong className="text-blue-700">{student.score.toFixed(1)}</strong>
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3.5 sm:items-center sm:px-6 sm:py-4">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 sm:text-base">
+              Detail Lembar Siswa — Halaman {student.pageIndex + 1}
+              {student.studentName ? ` (${student.studentName})` : ""}
+            </h3>
+            <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+              Benar: <strong className="text-emerald-600">{student.correctCount}</strong> | Salah:{" "}
+              <strong className="text-rose-600">{student.wrongCount}</strong> | Kosong:{" "}
+              <strong>{student.blankCount}</strong> | Ganda:{" "}
+              <strong className="text-amber-600">{student.doubleCount}</strong> | Nilai:{" "}
+              <strong className="text-slate-900">{student.score.toFixed(1)}</strong>
+            </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            aria-label="Tutup detail"
+            className="shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="grid flex-1 grid-cols-1 gap-6 overflow-y-auto p-6 lg:grid-cols-12">
+        <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:gap-6 sm:p-6 lg:grid-cols-12">
           {/* Left: Scanned Sheet Image */}
           <div className="lg:col-span-6">
             <div className="sticky top-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">

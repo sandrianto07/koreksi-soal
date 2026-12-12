@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
-import { BookOpen, Check, ClipboardList, FileCheck2, ScanLine } from "lucide-react";
+import { BookOpen, Check, ClipboardList, FileCheck2, Laptop, ScanLine, X } from "lucide-react";
 import { AnswerOption, ExamConfig, GridCalibration, StudentResult } from "@/types/ljk";
 import { DEFAULT_CALIBRATION, recalculateStudentResult } from "@/lib/omr";
 import StepExamSetup from "@/components/StepExamSetup";
@@ -29,6 +29,7 @@ export default function HomePage() {
   const [canvases, setCanvases] = useState<HTMLCanvasElement[]>([]);
   const [fileName, setFileName] = useState("");
   const [results, setResults] = useState<StudentResult[]>([]);
+  const [hideLaptopAlert, setHideLaptopAlert] = useState(false);
 
   const isClient = useSyncExternalStore(
     () => () => {},
@@ -167,7 +168,29 @@ export default function HomePage() {
       </header>
 
       {/* Main Workspace */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-8">
+        {/* Laptop Recommendation Banner (shown on mobile & small tablets) */}
+        {!hideLaptopAlert && (
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/90 px-4 py-3 text-xs text-blue-950 lg:hidden">
+            <div className="flex items-start gap-2.5">
+              <Laptop className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
+              <p className="leading-relaxed">
+                <strong className="font-semibold">Rekomendasi:</strong> Gunakan{" "}
+                <strong>laptop atau komputer</strong> untuk pengalaman terbaik dan tampilan lebih
+                leluasa saat memeriksa lembar jawaban LJK.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHideLaptopAlert(true)}
+              aria-label="Tutup pemberitahuan"
+              className="rounded-md p-1 text-blue-700 transition hover:bg-blue-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {step === 1 && (
           <StepExamSetup
             config={config}

@@ -93,7 +93,7 @@ export default function StepResults({
                 includeItemAnalysis,
               })
             }
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 sm:text-sm"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 sm:w-auto sm:text-sm"
           >
             <Download className="h-4 w-4" />
             Download PDF Hasil

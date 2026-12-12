@@ -714,11 +714,11 @@ export default function StepScanUpload({
       )}
 
       {/* Navigation Footer */}
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4">
+      <div className="flex flex-col-reverse gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:text-sm"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto sm:py-2 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" />
           Kembali ke Kunci Jawaban
@@ -728,7 +728,7 @@ export default function StepScanUpload({
           type="button"
           disabled={canvases.length === 0 || isLoadingPdf || isGrading}
           onClick={handleGradeAll}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:text-sm"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto sm:text-sm"
         >
           {isGrading ? (
             <>

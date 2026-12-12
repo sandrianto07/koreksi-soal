@@ -43,16 +43,16 @@ export default function GuideModal({ open, onClose }: GuideModalProps) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-2 sm:p-4">
+      <div className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
         {/* Crisp Enterprise Dark Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-6 py-4 text-white">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-100 ring-1 ring-slate-700">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-4 py-3.5 text-white sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-100 ring-1 ring-slate-700">
               <BookOpen className="h-4 w-4" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold tracking-tight sm:text-base">
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-bold tracking-tight sm:text-base">
                 Panduan Penggunaan Sistem Koreksi LJK
               </h2>
               <p className="text-xs text-slate-400">MTs Tahfidz Al Lathifiyah</p>
@@ -62,14 +62,14 @@ export default function GuideModal({ open, onClose }: GuideModalProps) {
             type="button"
             onClick={() => onClose(dontShowAgain)}
             aria-label="Tutup panduan"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="space-y-4 overflow-y-auto p-6">
+        <div className="space-y-4 overflow-y-auto p-4 sm:p-6">
           <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
             {steps.map((s) => {
               const Icon = s.icon;
@@ -125,13 +125,13 @@ export default function GuideModal({ open, onClose }: GuideModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+        <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
             <input
               type="checkbox"
               checked={dontShowAgain}
               onChange={(e) => setDontShowAgain(e.target.checked)}
-              className="h-4 w-4 rounded accent-slate-900"
+              className="h-4 w-4 shrink-0 rounded accent-slate-900"
             />
             Jangan tampilkan panduan ini secara otomatis lagi
           </label>
@@ -139,7 +139,7 @@ export default function GuideModal({ open, onClose }: GuideModalProps) {
           <button
             type="button"
             onClick={() => onClose(dontShowAgain)}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:py-2"
           >
             Mulai Koreksi
           </button>

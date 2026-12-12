@@ -290,18 +290,18 @@ export default function StepExamSetup({ config, onChange, onNext }: StepExamSetu
             <label className="block text-xs font-medium text-blue-900">
               Tempel urutan huruf kunci jawaban (contoh: ABCDABCD... atau 1.A 2.B 3.C)
             </label>
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 value={pasteInput}
                 onChange={(e) => setPasteInput(e.target.value)}
                 placeholder="Contoh: ABCDABCDABCD..."
-                className="flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600"
+                className="flex-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600"
               />
               <button
                 type="button"
                 onClick={handleApplyPaste}
-                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
               >
                 Terapkan
               </button>
@@ -382,7 +382,7 @@ export default function StepExamSetup({ config, onChange, onNext }: StepExamSetu
           type="button"
           disabled={!canProceed}
           onClick={onNext}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:text-sm"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 sm:w-auto sm:text-sm"
         >
           Lanjut Upload PDF
           <ArrowRight className="h-4 w-4" />

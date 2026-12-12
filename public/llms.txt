@@ -1,0 +1,18 @@
+# Sistem Koreksi LJK — MTs Tahfidz Al Lathifiyah
+
+> Aplikasi web Optical Mark Recognition (OMR) untuk mengoreksi Lembar Jawaban Komputer (LJK) secara otomatis dari file PDF hasil scan, dikembangkan untuk MTs Tahfidz Al Lathifiyah oleh Bagas Sandrianto Siregar (https://sandronn.vercel.app).
+
+## Ringkasan Sistem
+- **Pemilik**: MTs Tahfidz Al Lathifiyah
+- **Pengembang**: Bagas Sandrianto Siregar (https://sandronn.vercel.app)
+- **Fungsi Utama**: Mengoreksi lembar jawaban pilihan ganda (1–40 soal, opsi A–C / A–D / A–E) dari 1 file PDF multi-halaman hasil scan.
+- **Keunggulan**:
+  - Deteksi otomatis per halaman dengan pelurusan kemiringan kertas (auto-deskew) dan penguncian posisi bulatan A–D.
+  - Mendukung ukuran kertas LJK A5 maupun A4/Legal/Letter.
+  - Koreksi manual per nomor soal untuk jawaban ganda atau coretan.
+  - Ekspor laporan PDF lengkap berisi rekap nilai, potongan nama siswa, detail jawaban per siswa (dengan daftar nomor ganda/kosong), dan analisis butir soal.
+
+## Alur Penggunaan
+1. **Input Mapel & Kunci Jawaban**: Masukkan nama mata pelajaran, kelas, tanggal ujian, jumlah soal, opsi jawaban, KKM, dan kunci jawaban.
+2. **Upload PDF & Pratinjau**: Unggah file PDF lembar jawaban siswa dan periksa hasil deteksi otomatis pada pratinjau.
+3. **Hasil & Ekspor PDF**: Tinjau rekap nilai, lakukan koreksi manual bila diperlukan, lalu unduh laporan PDF resmi.

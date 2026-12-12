@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useState } from "react";
 import { BookOpen, Check, ClipboardList, FileCheck2, Laptop, ScanLine, X } from "lucide-react";
 import { AnswerOption, ExamConfig, GridCalibration, StudentResult } from "@/types/ljk";
 import { DEFAULT_CALIBRATION, recalculateStudentResult } from "@/lib/omr";
@@ -8,8 +8,6 @@ import StepExamSetup from "@/components/StepExamSetup";
 import StepScanUpload from "@/components/StepScanUpload";
 import StepResults from "@/components/StepResults";
 import GuideModal from "@/components/GuideModal";
-
-const GUIDE_STORAGE_KEY = "ljk_hide_guide_v1";
 
 const INITIAL_CONFIG = (): ExamConfig => ({
   subject: "",
@@ -30,24 +28,7 @@ export default function HomePage() {
   const [fileName, setFileName] = useState("");
   const [results, setResults] = useState<StudentResult[]>([]);
   const [hideLaptopAlert, setHideLaptopAlert] = useState(false);
-
-  const isClient = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
-  const [guideOverride, setGuideOverride] = useState<boolean | null>(null);
-  const showGuide =
-    guideOverride !== null
-      ? guideOverride
-      : isClient && localStorage.getItem(GUIDE_STORAGE_KEY) !== "1";
-
-  const handleCloseGuide = (dontShowAgain: boolean) => {
-    if (dontShowAgain && typeof window !== "undefined") {
-      localStorage.setItem(GUIDE_STORAGE_KEY, "1");
-    }
-    setGuideOverride(false);
-  };
+  const [showGuide, setShowGuide] = useState(true);
 
   const handleUpdateStudentName = (pageIndex: number, name: string) => {
     setResults((prev) =>
@@ -157,7 +138,7 @@ export default function HomePage() {
 
             <button
               type="button"
-              onClick={() => setGuideOverride(true)}
+              onClick={() => setShowGuide(true)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
             >
               <BookOpen className="h-3.5 w-3.5 text-slate-500" />
@@ -256,7 +237,7 @@ export default function HomePage() {
       </footer>
 
       {/* Guide Modal */}
-      <GuideModal open={showGuide} onClose={handleCloseGuide} />
+      <GuideModal open={showGuide} onClose={() => setShowGuide(false)} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   BookOpen,
   CheckCircle2,
@@ -13,12 +13,10 @@ import {
 
 interface GuideModalProps {
   open: boolean;
-  onClose: (dontShowAgain: boolean) => void;
+  onClose: () => void;
 }
 
 export default function GuideModal({ open, onClose }: GuideModalProps) {
-  const [dontShowAgain, setDontShowAgain] = useState(false);
-
   if (!open) return null;
 
   const steps = [
@@ -60,7 +58,7 @@ export default function GuideModal({ open, onClose }: GuideModalProps) {
           </div>
           <button
             type="button"
-            onClick={() => onClose(dontShowAgain)}
+            onClick={onClose}
             aria-label="Tutup panduan"
             className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
           >
@@ -126,22 +124,17 @@ export default function GuideModal({ open, onClose }: GuideModalProps) {
 
         {/* Footer */}
         <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
-            <input
-              type="checkbox"
-              checked={dontShowAgain}
-              onChange={(e) => setDontShowAgain(e.target.checked)}
-              className="h-4 w-4 shrink-0 rounded accent-slate-900"
-            />
-            Jangan tampilkan panduan ini secara otomatis lagi
-          </label>
+          <p className="text-xs text-slate-500">
+            Anda dapat membuka panduan ini lagi kapan saja melalui tombol{" "}
+            <strong className="text-slate-700">Panduan</strong> di kanan atas.
+          </p>
 
           <button
             type="button"
-            onClick={() => onClose(dontShowAgain)}
-            className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:py-2"
+            onClick={onClose}
+            className="w-full shrink-0 rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:w-auto sm:py-2"
           >
-            Mulai Koreksi
+            Mengerti, Mulai Koreksi
           </button>
         </div>
       </div>
